@@ -12,6 +12,7 @@ mod app {
     #[local]
     struct MyLocalResources {
         power: POWER,
+        counter: usize,
     }
 
     #[shared]
@@ -27,7 +28,7 @@ mod app {
 
         defmt::println!("USBDETECTED interrupt enabled");
 
-        (MySharedResources {}, MyLocalResources { power })
+        (MySharedResources {}, MyLocalResources { power, counter: 0 })
     }
 
     #[idle]
@@ -39,12 +40,14 @@ mod app {
         }
     }
 
-    #[task(binds = POWER_CLOCK, local = [power])]
+    #[task(binds = POWER_CLOCK, local = [power, counter])]
     //                                      ^^^^^^^ resource access list
     fn on_power_event(cx: on_power_event::Context) {
         defmt::println!("POWER event occurred");
 
         // clear the interrupt flag; otherwise this task will run again after it returns
         cx.local.power.events_usbdetected.reset();
+        *cx.local.counter += 1;
+        defmt::println!("cable connected {} times", cx.local.counter);
     }
 }

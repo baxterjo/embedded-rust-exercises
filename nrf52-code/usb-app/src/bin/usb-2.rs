@@ -41,7 +41,7 @@ mod app {
 }
 
 /// Handle a USB event (in interrupt context)
-fn on_event(_usbd: &USBD, event: Event) {
+fn on_event(usbd: &USBD, event: Event) {
     defmt::debug!("USB: {} @ {=u64:tus}", event, dk::uptime_us());
 
     match event {
@@ -54,20 +54,37 @@ fn on_event(_usbd: &USBD, event: Event) {
         Event::UsbEp0Setup => {
             // TODO read USBD registers
 
+            let wlengthh = usbd.wlengthh.read().bits() as u8;
+            let wlengthl = usbd.wlengthl.read().bits() as u8;
+            let windexh = usbd.windexh.read().bits() as u8;
+            let windexl = usbd.windexl.read().bits() as u8;
+            let wvalueh = usbd.wvalueh.read().bits() as u8;
+            let wvaluel = usbd.wvaluel.read().bits() as u8;
+
+            defmt::debug!(
+                "RAW REGISTERS: wlengthh: 0b{=u8:08b}, wlengthl: 0b{=u8:08b},windexh: 0b{=u8:08b},\
+                windexl: 0b{=u8:08b}, wvalueh: 0b{=u8:08b}, wvaluel: 0b{=u8:08b}",
+                wlengthh,
+                wlengthl,
+                windexh,
+                windexl,
+                wvalueh,
+                wvaluel
+            );
             // the BMREQUESTTYPE register contains information about data recipient, transfer type and direction
-            let bmrequesttype: u8 = 0;
+            let bmrequesttype = dk::usbd::bmrequesttype(usbd);
             // the BREQUEST register stores the type of the current request (e.g. SET_ADDRESS, GET_DESCRIPTOR, ...)
-            let brequest: u8 = 0;
+            let brequest = dk::usbd::brequest(usbd);
             // wLength denotes the number of bytes to transfer (if any)
             // composed of a high register (WLENGTHH) and a low register (WLENGTHL)
-            let wlength: u16 = 0;
+            let wlength = dk::usbd::wlength(usbd);
             // wIndex is a generic index field whose meaning depends on the request type
             // composed of a high register (WINDEXH) and a low register (WINDEXL)
-            let windex: u16 = 0;
+            let windex = dk::usbd::windex(usbd);
             // wValue is a generic parameter field meaning depends on the request type (e.g. contains the device
             // address in SET_ADDRESS requests)
             // composed of a high register (WVALUEH) and a low register (WVALUEL)
-            let wvalue: u16 = 0;
+            let wvalue = dk::usbd::wvalue(usbd);
 
             defmt::debug!(
                     "SETUP: bmrequesttype: 0b{=u8:08b}, brequest: {=u8}, wlength: {=u16}, windex: 0x{=u16:04x}, wvalue: 0x{=u16:04x}",

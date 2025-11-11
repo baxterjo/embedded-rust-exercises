@@ -44,11 +44,16 @@ mod app {
 
 /// Handle a USB event (in interrupt context)
 fn on_event(_usbd: &USBD, event: Event) {
-    defmt::debug!("USB: {} @ {=u64:tus}", event, dk::uptime_us());
+    defmt::println!("USB: {} @ {=u64:tus}", event, dk::uptime_us());
 
     match event {
-        Event::UsbReset => todo!(),
-        Event::UsbEp0Setup => todo!(),
+        Event::UsbReset => {
+            defmt::println!("Returning to Default state");
+        }
+        Event::UsbEp0Setup => {
+            defmt::println!("usb-1 exercise complete");
+            dk::exit();
+        }
         Event::UsbEp0DataDone => todo!(),
     }
 }

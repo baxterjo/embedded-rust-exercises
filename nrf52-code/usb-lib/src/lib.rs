@@ -62,6 +62,7 @@ impl Request {
         // Request Codes
         // see table 9-4 (USB specification)
         const SET_ADDRESS: u8 = 5;
+        const GET_DESCRIPTOR: u8 = 6;
 
         // TODO implement another branch handling GET_DESCRIPTOR requests:
         //
@@ -73,8 +74,16 @@ impl Request {
         //    - `wIndex` is 0 (i.e. no language ID since it's not a string descriptor)
         //
         // For more details, see https://rust-exercises.ferrous-systems.com/latest/book/nrf52-usb-setup-stage
-
-        if bmrequesttype == 0b00000000 && brequest == SET_ADDRESS {
+        if bmrequesttype == 0b1000_0000 && brequest == GET_DESCRIPTOR {
+            if wvalue & 0xFF == 0 && wvalue >> 8 == 1 && windex == 0 {
+                Ok(Self::GetDescriptor {
+                    descriptor: Descriptor::Device,
+                    length: wlength,
+                })
+            } else {
+                Err(Error::BadRequest)
+            }
+        } else if bmrequesttype == 0b00000000 && brequest == SET_ADDRESS {
             // Set the device address for all future accesses.
             // (Needed to successfully init when connected to Apple devices)
             // Section 9.4.6 Set Address of the USB specification explains which values for wvalue,
